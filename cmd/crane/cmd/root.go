@@ -46,6 +46,9 @@ func New(use, short string, options []crane.Option) *cobra.Command {
 	verbose := false
 	insecure := false
 	ndlayers := false
+	mtlsRegistry := ""
+	mtlsCertificate := ""
+	mtlsKey := ""
 	platform := &platformValue{}
 
 	wt := &warnTransport{}
@@ -56,7 +59,7 @@ func New(use, short string, options []crane.Option) *cobra.Command {
 		RunE:              func(cmd *cobra.Command, _ []string) error { return cmd.Usage() },
 		DisableAutoGenTag: true,
 		SilenceUsage:      true,
-		PersistentPreRun: func(cmd *cobra.Command, _ []string) {
+		PersistentPreRunE: func(cmd *cobra.Command, _ []string) error {
 			options = append(options, crane.WithContext(cmd.Context()))
 			// TODO(jonjohnsonjr): crane.Verbose option?
 			if verbose {
@@ -84,6 +87,15 @@ func New(use, short string, options []crane.Option) *cobra.Command {
 			}
 
 			var rt http.RoundTripper = transport
+			if mtlsRegistry != "" || mtlsCertificate != "" || mtlsKey != "" {
+				var err error
+				rt, err = newMTLSTransport(
+					transport, mtlsRegistry, mtlsCertificate, mtlsKey,
+				)
+				if err != nil {
+					return err
+				}
+			}
 
 			// Add any http headers if they are set in the config file.
 			cf, err := config.Load(os.Getenv("DOCKER_CONFIG"))
@@ -101,6 +113,7 @@ func New(use, short string, options []crane.Option) *cobra.Command {
 			rt = wt
 
 			options = append(options, crane.WithTransport(rt))
+			return nil
 		},
 		PersistentPostRun: func(_ *cobra.Command, _ []string) {
 			wt.Report() // Report any collected warnings.
@@ -137,7 +150,9 @@ func New(use, short string, options []crane.Option) *cobra.Command {
 	root.PersistentFlags().BoolVar(&insecure, "insecure", false, "Allow image references to be fetched without TLS")
 	root.PersistentFlags().BoolVar(&ndlayers, "allow-nondistributable-artifacts", false, "Allow pushing non-distributable (foreign) layers")
 	root.PersistentFlags().Var(platform, "platform", "Specifies the platform in the form os/arch[/variant][:osversion] (e.g. linux/amd64).")
-
+	root.PersistentFlags().StringVar(&mtlsRegistry, "mtls-registry", "", "Registry host for mutual TLS")
+	root.PersistentFlags().StringVar(&mtlsCertificate, "mtls-certificate", "", "Path to mTLS client certificate")
+	root.PersistentFlags().StringVar(&mtlsKey, "mtls-key", "", "Path to mTLS client private key")
 	return root
 }
 
