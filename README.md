@@ -1,141 +1,129 @@
-# go-containerregistry
+<div align="center">
 
-[![GitHub Actions Build Status](https://github.com/google/go-containerregistry/workflows/Build/badge.svg)](https://github.com/google/go-containerregistry/actions?query=workflow%3ABuild)
-[![GoDoc](https://godoc.org/github.com/google/go-containerregistry?status.svg)](https://godoc.org/github.com/google/go-containerregistry)
-[![Code Coverage](https://codecov.io/gh/google/go-containerregistry/branch/main/graph/badge.svg)](https://codecov.io/gh/google/go-containerregistry)
+<img src="https://img.shields.io/badge/MILESTONE-100th%20Repository-4285F4?style=for-the-badge" alt="100th repository" />
 
-## Introduction
+# 🔐 Crane — Mutual TLS
 
-This is a golang library for working with container registries.
-It's largely based on the [Python library of the same name](https://github.com/google/containerregistry).
+### Registry-scoped client authentication for go-containerregistry
 
-The following diagram shows the main types that this library handles.
-![OCI image representation](images/ociimage.jpeg)
+**Invar Gervi · Independent open-source contribution showcase**
 
-## Philosophy
+<img src="https://skillicons.dev/icons?i=go,linux,docker,git,github" alt="Technology stack" />
 
-The overarching design philosophy of this library is to define interfaces that present an immutable
-view of resources (e.g. [`Image`](https://godoc.org/github.com/google/go-containerregistry/pkg/v1#Image),
-[`Layer`](https://godoc.org/github.com/google/go-containerregistry/pkg/v1#Layer),
-[`ImageIndex`](https://godoc.org/github.com/google/go-containerregistry/pkg/v1#ImageIndex)),
-which can be backed by a variety of medium (e.g. [registry](./pkg/v1/remote/README.md),
-[tarball](./pkg/v1/tarball/README.md), [daemon](./pkg/v1/daemon/README.md), ...).
+![Go](https://img.shields.io/badge/Go-1.27.5-00ADD8?style=for-the-badge&logo=go&logoColor=white)
+![Security](https://img.shields.io/badge/Security-mTLS-EA4335?style=for-the-badge)
+![Presubmit](https://img.shields.io/badge/Presubmit-Passed-34A853?style=for-the-badge)
+![Upstream](https://img.shields.io/badge/Upstream-Not%20submitted-FBBC05?style=for-the-badge)
 
-To complement these immutable views, we support functional mutations that produce new immutable views
-of the resulting resource (e.g. [mutate](./pkg/v1/mutate/README.md)).  The end goal is to provide a
-set of versatile primitives that can compose to do extraordinarily powerful things efficiently and easily.
+🟦 🟥 🟨 🟩
 
-Both the resource views and mutations may be lazy, eager, memoizing, etc, and most are optimized
-for common paths based on the tooling we have seen in the wild (e.g. writing new images from disk
-to the registry as a compressed tarball).
+[Implementation](https://github.com/InvarGervi123/go-containerregistry/commit/cd93690f) · [Development branch](https://github.com/InvarGervi123/go-containerregistry/tree/feature/crane-mtls) · [Upstream issue](https://github.com/google/go-containerregistry/issues/2046)
 
+</div>
 
-### `v1.Image`
+---
 
-#### Sources
+## 🏆 Repository #100
 
-* [`remote.Image`](https://godoc.org/github.com/google/go-containerregistry/pkg/v1/remote#Image)
-* [`tarball.Image`](https://godoc.org/github.com/google/go-containerregistry/pkg/v1/tarball#Image)
-* [`daemon.Image`](https://godoc.org/github.com/google/go-containerregistry/pkg/v1/daemon#Image)
-* [`layout.Image`](https://godoc.org/github.com/google/go-containerregistry/pkg/v1/layout#Path.Image)
-* [`random.Image`](https://godoc.org/github.com/google/go-containerregistry/pkg/v1/random#Image)
+A Go implementation of mutual TLS support for Crane, the container image management CLI in Google's open-source [go-containerregistry](https://github.com/google/go-containerregistry) project. The proposed feature allows a client certificate and private key to be configured for a specific registry rather than attached to every outgoing connection.
 
-#### Sinks
+## 🛡️ Security architecture
 
-* [`remote.Write`](https://godoc.org/github.com/google/go-containerregistry/pkg/v1/remote#Write)
-* [`tarball.Write`](https://godoc.org/github.com/google/go-containerregistry/pkg/v1/tarball#Write)
-* [`daemon.Write`](https://godoc.org/github.com/google/go-containerregistry/pkg/v1/daemon#Write)
-* [`legacy/tarball.Write`](https://godoc.org/github.com/google/go-containerregistry/pkg/legacy/tarball#Write)
-* [`layout.AppendImage`](https://godoc.org/github.com/google/go-containerregistry/pkg/v1/layout#Path.AppendImage)
+```mermaid
+flowchart TD
+    A[Crane CLI] --> B[Validate mTLS configuration]
+    B --> C{Registry host matches?}
+    C -->|Yes| D{HTTPS?}
+    D -->|Yes| E[Registry-specific TLS transport]
+    D -->|No| F[Reject request]
+    C -->|No| G[Standard transport]
+    E --> H[Configured registry]
+    G --> I[Other destination]
+    style A fill:#4285F4,color:#fff,stroke:#4285F4
+    style B fill:#FBBC05,color:#111,stroke:#FBBC05
+    style E fill:#34A853,color:#fff,stroke:#34A853
+    style F fill:#EA4335,color:#fff,stroke:#EA4335
+```
 
-### `v1.ImageIndex`
+- Registry-scoped client certificate selection.
+- Certificate and private key loading with Go's standard TLS library.
+- HTTPS enforcement for the configured registry.
+- Rejection of incomplete configuration and insecure TLS mode.
+- No new external dependencies.
 
-#### Sources
+## ⚙️ Usage
 
-* [`remote.Index`](https://godoc.org/github.com/google/go-containerregistry/pkg/v1/remote#Index)
-* [`random.Index`](https://godoc.org/github.com/google/go-containerregistry/pkg/v1/random#Index)
-* [`layout.ImageIndexFromPath`](https://godoc.org/github.com/google/go-containerregistry/pkg/v1/layout#ImageIndexFromPath)
+Build from the feature branch; these options are not part of an accepted upstream release.
 
-#### Sinks
+```bash
+go build -o crane ./cmd/crane
+./crane catalog registry.example.com \
+  --mtls-registry registry.example.com \
+  --mtls-certificate client.crt \
+  --mtls-key client.key
+```
 
-* [`remote.WriteIndex`](https://godoc.org/github.com/google/go-containerregistry/pkg/v1/remote#WriteIndex)
-* [`layout.Write`](https://godoc.org/github.com/google/go-containerregistry/pkg/v1/layout#Write)
+The registry's server certificate must be trusted by the client. Use the exact registry host and port when applicable.
 
-### `v1.Layer`
+## 🧪 Engineering validation
 
-#### Sources
+| Validation | Local result |
+|---|---|
+| Successful mutual TLS handshake | ✅ Passed |
+| Client without certificate rejected | ✅ Passed |
+| Certificate isolation against another HTTPS server | ✅ Passed |
+| HTTP and insecure TLS rejection | ✅ Passed |
+| Invalid configuration tests | ✅ Passed |
+| CLI integration (Linux) | ✅ Passed |
+| Root module race tests | ✅ Passed |
+| Upstream presubmit script | ✅ Passed |
+| CLI documentation generation | ✅ Completed |
 
-* [`remote.Layer`](https://godoc.org/github.com/google/go-containerregistry/pkg/v1/remote#Layer)
-* [`tarball.LayerFromFile`](https://godoc.org/github.com/google/go-containerregistry/pkg/v1/tarball#LayerFromFile)
-* [`random.Layer`](https://godoc.org/github.com/google/go-containerregistry/pkg/v1/random#Layer)
-* [`stream.Layer`](https://godoc.org/github.com/google/go-containerregistry/pkg/v1/stream#Layer)
+```bash
+go test -race ./...
+./hack/presubmit.sh
+```
 
-#### Sinks
+## 📊 Contribution metrics
 
-* [`remote.WriteLayer`](https://godoc.org/github.com/google/go-containerregistry/pkg/v1/remote#WriteLayer)
+| Metric | Value |
+|---|---|
+| Milestone | 100th repository |
+| Implementation language | Go |
+| Files changed | 33 (including generated documentation) |
+| Lines added / removed | +448 / −2 |
+| Implementation commit | `cd93690f` |
+| Upstream submission | Not submitted |
 
-## Overview
+## 🚀 Development workflow
 
-### `mutate`
+```mermaid
+flowchart LR
+    A[Issue analysis] --> B[Go implementation] --> C[Security tests] --> D[CLI integration] --> E[Presubmit] --> F[Personal fork]
+    style A fill:#4285F4,color:#fff
+    style B fill:#EA4335,color:#fff
+    style C fill:#FBBC05,color:#111
+    style D fill:#34A853,color:#fff
+    style E fill:#4285F4,color:#fff
+    style F fill:#34A853,color:#fff
+```
 
-The simplest use for these libraries is to read from one source and write to another.
+## 🔗 Project links
 
-For example,
+- [Google upstream repository](https://github.com/google/go-containerregistry)
+- [Feature request #2046](https://github.com/google/go-containerregistry/issues/2046)
+- [Source changes](https://github.com/InvarGervi123/go-containerregistry/commit/cd93690f)
+- [Feature branch](https://github.com/InvarGervi123/go-containerregistry/tree/feature/crane-mtls)
+- [Original upstream README](https://github.com/google/go-containerregistry/blob/main/README.md)
 
- * `crane pull` is `remote.Image -> tarball.Write`,
- * `crane push` is `tarball.Image -> remote.Write`,
- * `crane cp` is `remote.Image -> remote.Write`.
+---
 
-However, often you actually want to _change something_ about an image.
-This is the purpose of the [`mutate`](pkg/v1/mutate) package, which exposes
-some commonly useful things to change about an image.
+<div align="center">
 
-### `partial`
+**Go · DevSecOps · Infrastructure · Container Security**
 
-If you're trying to use this library with a different source or sink than it already supports,
-it can be somewhat cumbersome. The `Image` and `Layer` interfaces are pretty wide, with a lot
-of redundant information. This is somewhat by design, because we want to expose this information
-as efficiently as possible where we can, but again it is a pain to implement yourself.
+🟦 🟥 🟨 🟩
 
-The purpose of the [`partial`](pkg/v1/partial) package is to make implementing a `v1.Image`
-much easier, by filling in all the derived accessors for you if you implement a minimal
-subset of `v1.Image`.
+Independent fork and proposed contribution. Not affiliated with Google and not an accepted upstream contribution. Local tests are not a comprehensive security audit. CLI integration was verified on Linux only.
 
-### `transport`
-
-You might think our abstractions are bad and you just want to authenticate
-and send requests to a registry.
-
-This is the purpose of the [`transport`](pkg/v1/remote/transport) and [`authn`](pkg/authn) packages.
-
-## Tools
-
-This repo hosts some tools built on top of the library.
-
-### `crane`
-
-[`crane`](cmd/crane/README.md) is a tool for interacting with remote images
-and registries.
-
-### `gcrane`
-
-[`gcrane`](cmd/gcrane/README.md) is a GCR-specific variant of `crane` that has
-richer output for the `ls` subcommand and some basic garbage collection support.
-
-### `krane`
-
-[`krane`](cmd/krane/README.md) is a drop-in replacement for `crane` that supports
-common Kubernetes-based workload identity mechanisms using [`k8schain`](#k8schain)
-as a fallback to traditional authentication mechanisms.
-
-### `k8schain`
-
-[`k8schain`](pkg/authn/k8schain/README.md) implements the authentication
-semantics used by kubelets in a way that is easily consumable by this library.
-
-`k8schain` is not a standalone tool, but it is linked here for visibility.
-
-### Emeritus: [`ko`](https://github.com/google/ko)
-
-This tool was originally developed in this repo but has since been moved to its
-own repo.
+</div>
